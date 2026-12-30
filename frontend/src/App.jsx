@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import { api } from './api';
 
+const FALLBACK_PRODUCT_IMAGE = '/img/products/products f1-img.jpg';
+
 function CartGlyph() {
   return (
     <svg className="cart-symbol" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -119,7 +121,7 @@ function ProductCard({ product, onAdd, onWishlist, wishlistLabel = 'Add to wishl
   return (
     <div className="pro">
       <Link className="product-image-link" to={`/products/${product.id}`} state={{ from: `${location.pathname}${location.search}` }} aria-label={`View ${product.name}`}>
-        <img src={product.image} alt={product.name} loading="lazy" decoding="async" />
+        <ProductImage src={product.image} alt={product.name} loading="lazy" decoding="async" />
       </Link>
       <div className="des">
         <span>{product.category}</span>
@@ -133,6 +135,22 @@ function ProductCard({ product, onAdd, onWishlist, wishlistLabel = 'Add to wishl
         </button>
       </div>
     </div>
+  );
+}
+
+function ProductImage({ src, alt, ...props }) {
+  return (
+    <img
+      {...props}
+      src={src || FALLBACK_PRODUCT_IMAGE}
+      alt={alt}
+      onError={(event) => {
+        const image = event.currentTarget;
+        if (image.dataset.fallbackApplied) return;
+        image.dataset.fallbackApplied = 'true';
+        image.src = FALLBACK_PRODUCT_IMAGE;
+      }}
+    />
   );
 }
 
@@ -156,11 +174,11 @@ function ProductDetails({ onAdd }) {
 
   if (message) return <section id="product1" className="section-p1"><button className="product-back" type="button" onClick={goBack}>← Back to collection</button><p role="status">{message}</p></section>;
   if (!product) return null;
-  const displayProduct = { ...product, id: product._id, image: product.images?.[0]?.url || '/img/products/products f1-img.jpg' };
+  const displayProduct = { ...product, id: product._id, image: product.images?.[0]?.url || FALLBACK_PRODUCT_IMAGE };
   return (
     <section id="prodetails" className="section-p1">
       <button className="product-back" type="button" onClick={goBack}>← Back to collection</button>
-      <div className="single-pro-image"><img src={displayProduct.image} alt={displayProduct.name} /></div>
+      <div className="single-pro-image"><ProductImage src={displayProduct.image} alt={displayProduct.name} /></div>
       <div className="single-pro-details">
         <h4>{displayProduct.name}</h4>
         <h2>₹{displayProduct.price}</h2>
@@ -347,7 +365,7 @@ function Cart({ cart, onQuantityChange, onRemove, message }) {
             {cart.map((item) => (
               <article className="cart-item" key={item.id}>
                 <Link className="cart-item-image" to={`/products/${item.id}`} aria-label={`View ${item.name}`}>
-                  <img src={item.image} alt="" />
+                  <ProductImage src={item.image} alt="" />
                 </Link>
                 <div className="cart-item-details">
                   <Link className="cart-item-name" to={`/products/${item.id}`}>{item.name}</Link>
